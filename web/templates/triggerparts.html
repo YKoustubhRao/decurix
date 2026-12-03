@@ -371,10 +371,11 @@ window.Triggers = (function(){
         act("/api/schedules/toggle", {id: sch.id, enabled: String(!sch.enabled)}, reload);
       }));
     }
-    actions.appendChild(iconButton("trash", "Delete schedule", function(){
+    actions.appendChild(iconButton("trash", "Delete schedule", async function(){
       var what = String(sch.content || "").trim();
       if(what.length > 80){ what = what.slice(0, 77) + "…"; }
-      if(!confirm("Delete this schedule" + (what ? " (\"" + what + "\")" : "") + "? It will not run again.")){ return; }
+      if(!(await Decurix.ask({title: "Delete this schedule?",
+        body: (what ? "“" + what + "”. " : "") + "It will not run again.", action: "Delete", danger: true}))){ return; }
       act("/api/schedules/delete", {id: sch.id}, reload);
     }));
     row.appendChild(actions);
@@ -406,8 +407,8 @@ window.Triggers = (function(){
     actions.appendChild(textButton(r.enabled ? "Pause" : "Resume", function(){
       act("/api/mail/rules/toggle", {id: r.id, enabled: String(!r.enabled)}, reload);
     }));
-    actions.appendChild(iconButton("trash", "Delete rule", function(){
-      if(!confirm("Delete the rule \"" + r.name + "\"?")){ return; }
+    actions.appendChild(iconButton("trash", "Delete rule", async function(){
+      if(!(await Decurix.ask({title: "Delete the rule “" + r.name + "”?", action: "Delete", danger: true}))){ return; }
       act("/api/mail/rules/delete", {id: r.id}, reload);
     }));
     row.appendChild(actions);

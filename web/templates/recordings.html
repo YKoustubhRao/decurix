@@ -332,7 +332,8 @@
       var data = await response.json().catch(function(){ return {}; });
       if(response.ok){ return true; }
       if(response.status === 409 && data.held && !fields.force){
-        if(!window.confirm("This run is not saved to the run record yet; delete it anyway?")){ return false; }
+        if(!(await Decurix.ask({title: "Delete it anyway?", body: "This run is not saved to the run record yet.",
+          action: "Delete", danger: true}))){ return false; }
         fields.force = "1";
         continue;
       }
@@ -411,7 +412,9 @@
   });
 
   document.getElementById("pauseBtn").addEventListener("click", async function(){
-    var reason = window.prompt("What is the private step? A replay will stop there and ask a person to do it.", "Signing in");
+    var reason = await Decurix.ask({title: "Pause for a private step",
+      body: "A replay will stop there and ask a person to do it.",
+      input: "What is the private step?", value: "Signing in", action: "Pause"});
     if(reason === null){ return; }
     try{ await demonstration("pause", {reason: reason}); }catch(err){ toast(err.message, "error"); }
   });
@@ -658,7 +661,9 @@
     });
 
     deleteBtn.addEventListener("click", async function(){
-      if(!window.confirm("Delete this recording and all its screenshots from the desktop? This cannot be undone.")){ return; }
+      if(!(await Decurix.ask({title: "Delete this recording?",
+        body: "It and all its screenshots are deleted from the desktop. This cannot be undone.",
+        action: "Delete", danger: true}))){ return; }
       try{
         if(!(await deleteRecording(meta.id))){ return; }
         toast("Deleted.");

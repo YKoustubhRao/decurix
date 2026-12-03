@@ -798,7 +798,7 @@ td.actions{white-space:nowrap;text-align:right}
         var acts = cell(tr, null, "actions");
         if(["queued", "held", "assigned", "running"].indexOf(it.status) >= 0){
           acts.appendChild(action("Cancel", "btn-quiet btn-danger", async function(){
-            if(!window.confirm("Cancel this item?")){ return; }
+            if(!(await Decurix.ask({title: "Cancel this item?", action: "Cancel item", cancel: "Keep it", danger: true}))){ return; }
             await send("/api/queue/cancel", {id: it.id, reason: "cancelled by a person"});
             return "Cancelled.";
           }));
@@ -946,7 +946,9 @@ td.actions{white-space:nowrap;text-align:right}
       acts.appendChild(action("Details", "btn-quiet", async function(){ await showHandoff(h.id); }));
       if(isOpen(h)){
         acts.appendChild(action("Cancel", "btn-quiet btn-danger", async function(){
-          if(!window.confirm("Cancel this handoff? A task already started on the receiving worker is not stopped.")){ return; }
+          if(!(await Decurix.ask({title: "Cancel this handoff?",
+            body: "A task already started on the receiving worker is not stopped.",
+            action: "Cancel handoff", cancel: "Keep it", danger: true}))){ return; }
           await send("/api/handoffs/cancel", {id: h.id});
           return "Cancelled.";
         }));
@@ -977,7 +979,7 @@ td.actions{white-space:nowrap;text-align:right}
     acts.appendChild(action("Why", "btn-quiet", async function(){ await showWhy(it.id); }));
     acts.appendChild(action("Replace", "btn-quiet", async function(){ supersede(it); }));
     acts.appendChild(action("Retire", "btn-quiet btn-danger", async function(){
-      if(!window.confirm("Stop giving this out? It stays in the history.")){ return; }
+      if(!(await Decurix.ask({title: "Stop giving this out?", body: "It stays in the history.", action: "Retire", danger: true}))){ return; }
       await send("/api/knowledge/supersede", {id: it.id, retire: true});
       return "Retired.";
     }));
@@ -1068,7 +1070,8 @@ td.actions{white-space:nowrap;text-align:right}
       return "Approved: workers are given it from their next task.";
     }));
     acts.appendChild(action("Reject", "btn-quiet btn-danger", async function(){
-      var why = window.prompt("Reject this proposal? Say why if you like (kept with it).", "");
+      var why = await Decurix.ask({title: "Reject this proposal?", input: "Why, if you like (kept with it)",
+        action: "Reject", danger: true});
       if(why === null){ return; }
       await send("/api/knowledge/proposals/reject", {id: p.id, note: why.trim()});
       return "Rejected.";
@@ -1193,7 +1196,7 @@ td.actions{white-space:nowrap;text-align:right}
           return u.disabled ? "Enabled." : "Disabled; their sessions ended.";
         }));
         acts.appendChild(action("Delete", "btn-quiet btn-danger", async function(){
-          if(!window.confirm("Delete " + u.name + "?")){ return; }
+          if(!(await Decurix.ask({title: "Delete " + u.name + "?", action: "Delete", danger: true}))){ return; }
           await send("/api/access/users/delete", {id: u.id});
           return "Deleted.";
         }));
@@ -1222,7 +1225,7 @@ td.actions{white-space:nowrap;text-align:right}
       edit.addEventListener("click", function(){ editPolicy(p); });
       pacts.appendChild(edit);
       pacts.appendChild(action("Delete", "btn-quiet btn-danger", async function(){
-        if(!window.confirm("Delete this policy?")){ return; }
+        if(!(await Decurix.ask({title: "Delete this policy?", action: "Delete", danger: true}))){ return; }
         await send("/api/access/policies/delete", {id: p.id});
         if(p.id === editingPolicy){ endPolicyEdit(); }
         return "Deleted.";

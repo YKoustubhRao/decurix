@@ -42,6 +42,8 @@ PYTHONPATH=agent python3 -m unittest discover -s agent/tests   # computer-use ga
                                   # DECURIX_REQUIRE_FIXTURES=1 / DECURIX_REQUIRE_SANDBOX=1 make such a skip a failure:
                                   # use the first before a release (CI cannot - the fixtures stay out of it); CI sets the second.
 node --test web/templates.test.js   # the dashboard pages' scripts parse; the shared chrome's polling and access-code menu
+go run ./cmd/decurix-uipreview      # the real page templates with made-up data, every chat state, at http://127.0.0.1:8199/
+                                    # (no desktop or Docker; look at a UI change in light and dark, docs/design.md)
 python3 bench/skills/e2e.py         # teach + run a skill on a real desktop (Docker, ~2 min)
 python3 bench/recordings/e2e.py      # record, replay, move, reorder, import on a real desktop (Docker, ~3 min)
 python3 bench/recordings/tune.py <dir>   # visual anchors against real frames (see visual.py; no display needed)

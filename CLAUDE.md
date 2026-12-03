@@ -31,6 +31,7 @@ This file holds only what must be in your head for every change. The detail live
 | The run record: `decurix.trajectory/v1` (steps, calls, judgements, verdict, bundle) and how a run is assembled from what the control plane and the desktop kept | [docs/trajectory.md](docs/trajectory.md) |
 | Evals: the case format, graders, the matrix runner with Wilson bounds, the scripted expert, suites in `evals/` | [docs/evals.md](docs/evals.md) |
 | Brainiac: many open models behind one OpenAI-compatible endpoint, chosen per machine (own Go module, imports nothing from Decurix) | [brainiac/README.md](brainiac/README.md), [brainiac/DESIGN.md](brainiac/DESIGN.md) |
+| How the pages look, read and behave: tokens, contrast, words, asking a person, every state; the preview server (`go run ./cmd/decurix-uipreview`) | [docs/design.md](docs/design.md) |
 | Every lesson learned the hard way (about 950 entries) | [docs/gotchas.md](docs/gotchas.md): one line each, grep it, then open the named part file |
 | Open owner decisions, deferred review items, and the live checks owed after the next build | [docs/follow-ups.md](docs/follow-ups.md) |
 

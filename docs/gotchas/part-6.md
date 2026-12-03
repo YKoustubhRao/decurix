@@ -1287,3 +1287,18 @@ explains the one thing Windows cannot do - virtualization off in the firmware. T
   4000 characters, so a long GSTR-1 report lost them, and the judge said done on a return that was saved, never filed,
   with a receiver never validated (found live 2026-11-15, office-gstr1-books og-1, a false done). `verify.claim_for_judge`
   keeps the block when it cuts; `final_gate` sends a judged done that carries open points out NOT checked, gated.
+
+- **The chat let an unchecked answer read like a checked one, and dark mode's own bubble was 2.3:1 (`web/templates/desktop.html`,
+  `theme.html`, `internal/webui/design_test.go`; 2026-12-03).** Every page but the chat showed "Done, not checked"; the
+  chat's answer carried no outcome at all, because `conversation.Entry` never kept the done report's `checked`. It does
+  now (`AppendAgentOutcome`, schema step `checked`), and the chat marks a finished answer Checked or Not checked. The
+  same review found the person's bubble white on dark mode's light accent (2.3:1), `--text-3` under 4.5:1 in both modes
+  and the paused pill a raw sky blue at about 2:1 in light: tokens `--accent-ink` and `--asleep`, new `--text-3` and
+  light `--busy` values, and `TestTextContrast` holding every text colour to 4.5:1 in both modes. A headless screenshot
+  at `--window-size=390` is not a phone: desktop Chrome keeps a wider window and crops it, which looked like overflow;
+  emulate the device (CDP `Emulation.setDeviceMetricsOverride`) to see a phone.
+- **A test that runs bash failed only from PowerShell, with exit 97 (`internal/eval/oracle_mock_test.go`, 2026-12-03).**
+  On Windows the first `bash` on PowerShell's PATH is WSL's (`System32\bash.exe`, or `WindowsApps\bash.exe`). It cannot
+  see the machine's folders, so the prelude's `cd` into `t.TempDir()` failed; under Git Bash the same test passed.
+  Probing it by running it took 35 s, because it starts WSL. Recognise WSL's bash by its folder and skip (`wslBash`),
+  without running it.

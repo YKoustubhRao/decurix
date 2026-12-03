@@ -321,12 +321,11 @@ func (s *Server) applyQueryText(desktopID string, req *queryTextRequest) queryTe
 		if req.StillWorking {
 			s.Chat.AppendAgentNote(desktopID, taskID, chatKind, chatText)
 		} else {
-			s.Chat.AppendAgentReply(
-				desktopID,
-				taskID,
-				chatKind,
-				chatText,
-			)
+			if note.Kind == tasks.OutcomeDone {
+				s.Chat.AppendAgentOutcome(desktopID, taskID, chatKind, chatText, req.Checked)
+			} else {
+				s.Chat.AppendAgentReply(desktopID, taskID, chatKind, chatText)
+			}
 		}
 	}
 

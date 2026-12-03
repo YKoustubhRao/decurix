@@ -254,3 +254,68 @@ test("the dashboard's delete offers Delete anyway on the held refusal, and force
     assert.deepStrictEqual(sent, yes ? ["", "1"] : [""]);
   }
 });
+
+// The chat's little markdown, on a stand-in DOM: text only ever lands as text, a link only to http(s) or a path on
+// this control plane, and *x* only between non-word characters.
+function chatMarkdown() {
+  const code = scripts(read("desktop.html")).join("\n");
+  const line = (name) => {
+    const m = code.match(new RegExp("^[ \\t]*var " + name + " = .*;$", "m"));
+    assert.ok(m, "no var " + name);
+    return m[0];
+  };
+  class El {
+    constructor(tag) { this.tagName = tag.toUpperCase(); this.childNodes = []; this.attrs = {}; this.className = ""; }
+    appendChild(c) { this.childNodes.push(c); return c; }
+    append(...cs) { cs.forEach((c) => this.appendChild(c)); }
+    set textContent(t) { this.childNodes = [{ text: String(t) }]; }
+    get html() {
+      const inner = this.childNodes.map((c) => (c instanceof El ? c.html : c.text.replace(/</g, "&lt;"))).join("");
+      const attrs = ["href", "start"].filter((a) => this[a] !== undefined).map((a) => " " + a + '="' + this[a] + '"').join("");
+      return "<" + this.tagName.toLowerCase() + attrs + ">" + inner + "</" + this.tagName.toLowerCase() + ">";
+    }
+  }
+  const sandbox = {
+    document: { createElement: (t) => new El(t), createTextNode: (t) => ({ text: String(t) }) },
+    El,
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(
+    "function node(tag, cls, text){ var e = document.createElement(tag); if(cls){ e.className = cls; } " +
+      "if(text !== undefined && text !== null){ e.textContent = text; } return e; }\n" +
+      "function icon(){ return document.createElement('svg'); }\n" +
+      ["INLINE", "BULLET", "NUMBERED", "HEADING"].map(line).join("\n") + "\n" +
+      ["safeHref", "linkElement", "appendInline", "appendBlocks", "renderContent", "outcomeElement"].map((n) => fnSource(code, n)).join("\n") +
+      "\nthis.render = function(text){ var root = new El('div'); renderContent(root, text); return root.html.slice(5, -6); };" +
+      "\nthis.outcome = function(entry){ var el = outcomeElement(entry); return el && el.className; };",
+    sandbox,
+  );
+  return sandbox;
+}
+
+test("the chat's markdown makes only safe markup", () => {
+  const { render } = chatMarkdown();
+
+  assert.strictEqual(render("<img src=x onerror=alert(1)>"), "<p>&lt;img src=x onerror=alert(1)></p>");
+  assert.strictEqual(render("**Total** is `₹4,210`"), "<p><strong>Total</strong> is <code>₹4,210</code></p>");
+  assert.strictEqual(render("in *Purchases 2026* now"), "<p>in <em>Purchases 2026</em> now</p>");
+  assert.strictEqual(render("2*3*4 and a_b_c"), "<p>2*3*4 and a_b_c</p>");
+  assert.strictEqual(render("see [the record](/tasks/t-1)"), '<p>see <a href="/tasks/t-1">the record</a></p>');
+  assert.strictEqual(render("[x](javascript:alert(1))"), "<p>[x](javascript:alert(1))</p>");
+  assert.strictEqual(render("[x](//evil.example/a)"), "<p>[x](//evil.example/a)</p>");
+  assert.strictEqual(render("at https://example.com/a."), '<p>at <a href="https://example.com/a">https://example.com/a</a>.</p>');
+  assert.strictEqual(render("Did:\n- one\n- two\nDone"), "<p>Did:</p><ul><li>one</li><li>two</li></ul><p>Done</p>");
+  assert.strictEqual(render("3. c\n4. d"), '<ol start="3"><li>c</li><li>d</li></ol>');
+  assert.strictEqual(render("## Steps"), "<p>Steps</p>");
+  assert.strictEqual(render("```bash\nls -la\n```"), "<pre><code>ls -la</code></pre>");
+});
+
+test("only a finished answer is marked checked or not checked", () => {
+  const { outcome } = chatMarkdown();
+
+  assert.strictEqual(outcome({ role: "agent", kind: "entry", checked: true }), "outcome is-checked");
+  assert.strictEqual(outcome({ role: "agent", kind: "entry", checked: false }), "outcome is-unchecked");
+  assert.strictEqual(outcome({ role: "agent", kind: "entry" }), null);
+  assert.strictEqual(outcome({ role: "agent", kind: "query", checked: true }), null);
+  assert.strictEqual(outcome({ role: "user", kind: "entry", checked: true }), null);
+});

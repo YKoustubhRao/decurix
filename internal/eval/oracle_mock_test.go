@@ -2,7 +2,10 @@
 package eval
 
 import (
+	"os"
 	"os/exec"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -15,6 +18,11 @@ func TestAnOracleStepCurlsTheRunsOwnMock(t *testing.T) {
 	bash, err := exec.LookPath("bash")
 	if err != nil {
 		t.Skip("no bash on this machine")
+	}
+	// On Windows the first bash may be WSL's (System32 or WindowsApps), which cannot see this machine's folders, so the
+	// prelude's cd would fail for that reason alone; asking it would also start WSL. Git Bash shares the files.
+	if wslBash(bash) {
+		t.Skip("the bash on PATH is WSL's, which cannot see this machine's folders")
 	}
 	host := desktop.PracticeMockHost("r-abc123")
 	argv := oracleArgv("t1", "case-a", `printf '%s' "$MOCK_ROUTE"`, host)
@@ -31,4 +39,13 @@ func TestAnOracleStepCurlsTheRunsOwnMock(t *testing.T) {
 	if got := strings.TrimSpace(string(out)); got != want {
 		t.Fatalf("MOCK_ROUTE = %q, want %q", got, want)
 	}
+}
+
+// wslBash reports whether path is the bash Windows ships for WSL rather than one that runs on this machine's files.
+func wslBash(path string) bool {
+	if runtime.GOOS != "windows" {
+		return false
+	}
+	dir := strings.ToLower(filepath.Dir(path))
+	return dir == strings.ToLower(filepath.Join(os.Getenv("SystemRoot"), "System32")) || strings.HasSuffix(dir, `\windowsapps`)
 }

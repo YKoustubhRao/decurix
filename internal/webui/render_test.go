@@ -554,3 +554,19 @@ func TestTheCardSaysWhichRequestedAppsAreMissingAndWhy(t *testing.T) {
 		t.Error("the card of a desktop missing apps hides them")
 	}
 }
+
+// A running desktop's chat opens its screen in a new tab from the head; one that is not running offers no screen link
+// there (its Wake or Start comes first).
+func TestChatPageOpensTheScreen(t *testing.T) {
+	renderer := NewRenderer()
+	for status, want := range map[string]bool{"running": true, "paused": false} {
+		var page bytes.Buffer
+		d := desktop.Desktop{ID: "box-1", Name: "box-1", Status: status, Harness: desktop.HarnessTheBot}
+		if err := renderer.RenderDesktopView(&page, DesktopViewPageData{Desktop: d}); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(page.String(), `href="/desktop/box-1/" target="_blank"`); got != want {
+			t.Fatalf("%s: screen link shown = %v, want %v", status, got, want)
+		}
+	}
+}

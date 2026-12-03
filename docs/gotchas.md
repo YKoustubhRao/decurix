@@ -1078,3 +1078,5 @@ One line per gotcha; open the named file and search for the quoted start.
 - [part-6.md](gotchas/part-6.md): Two texts each cut at a length are compared through one cut-and-trim function; a cut ending on a space split them
 - [part-6.md](gotchas/part-6.md): An operator step's retry stays the operator's; a shell line with a URL was classified web and searched for
 - [part-6.md](gotchas/part-6.md): Review points left open are no checked done; a cut report lost them and a saved-not-filed return went out checked
+- [part-6.md](gotchas/part-6.md): The chat showed no checked/unchecked outcome and failed contrast in places; tokens, a contrast test, and a 390px window is not a phone
+- [part-6.md](gotchas/part-6.md): A bash test failed only from PowerShell: its first bash is WSL's, which cannot see the machine's folders; recognise it by folder, never run it to ask
