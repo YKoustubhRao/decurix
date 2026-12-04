@@ -28,8 +28,9 @@ import (
 // ============================================================
 
 // screenVerbRe is a gui command whose output describes the screen as it was: looking at it or acting on it. Reading
-// a document's text (gui read), guides, recordings and skills are not: their output is data, kept in full.
-var screenVerbRe = regexp.MustCompile(`^\s*gui\s+(observe|look|click|double-click|doubleclick|dblclick|right-click|type|select|key|drag|open|scroll|front|focus|hover|wait|close|move)\b`)
+// a document's text (gui read), guides, recordings and skills are not: their output is data, kept in full. gui find
+// is one (part of a look), but not a listing (observeRe): it never supersedes the whole screen's listing.
+var screenVerbRe = regexp.MustCompile(`^\s*gui\s+(observe|look|find|click|double-click|doubleclick|dblclick|right-click|type|select|key|drag|open|scroll|front|focus|hover|wait|close|move)\b`)
 
 // screenOnly reports whether every simple command of command is a screen command.
 func screenOnly(command string) bool {

@@ -50,7 +50,7 @@ def text_budget():
 # The commands that look at or act on the screen: after these, a vision
 # engine is shown the screen (save_screenshot).
 SCREEN_COMMANDS = {
-    "observe", "click", "double-click", "right-click", "type", "key", "scroll",
+    "observe", "find", "click", "double-click", "right-click", "type", "key", "scroll",
     "select", "open", "upload", "drag", "verify", "replay", "do", "front",
 }
 
@@ -258,6 +258,11 @@ USAGE = """gui - see and use this desktop's screen
 
   gui observe                    list windows and elements, each with a ref like e12
   gui observe --window TITLE     one window's elements in full
+  gui find WORDS                 the elements whose words match ("save", "customer field", "row 3
+                                 amount"), best first, from the whole screen - also what observe
+                                 cut off; their refs work like observe's
+  gui find --within REF [WORDS]  only what is inside one element (a form, a dialog, a row)
+  gui find --controls [WORDS]    only what can be clicked, typed into or chosen
   gui click TARGET               click (also: double-click, right-click)
   gui click --see "DESCRIPTION"  click what the description says, found by looking at the
                                  screen ("the bell icon at the top right"): for what has no
@@ -598,6 +603,12 @@ def build_parser():
     observe.add_argument("--coords", action="store_true")
     observe.add_argument("--screenshot")
 
+    finder = sub.add_parser("find", add_help=False)
+    finder.add_argument("words", nargs="*")
+    finder.add_argument("--within")
+    finder.add_argument("--controls", action="store_true")
+    finder.add_argument("--coords", action="store_true")
+
     for name in ("click", "double-click", "right-click"):
         p = sub.add_parser(name, add_help=False)
         p.add_argument("target", nargs="*")
@@ -922,6 +933,24 @@ def run(argv):
         if args.screenshot:
             broker.deliver_to_caller(args.screenshot, observation["frame"].png(), required=True)
             print(f"Screenshot saved to {args.screenshot}")
+        return EXIT_OK
+
+    if command == "find":
+        # The same look as observe (its refs, its saved state, a look before any retry), shown in part: the elements
+        # that match, or one part of the screen (elements.render_found).
+        words = " ".join(args.words)
+        if not words.strip() and not args.within and not args.controls:
+            raise ComputerError('say what to find: gui find WORDS, gui find --within REF, or gui find --controls')
+        observation, loading = settled_look(core.observe())
+        _looked()
+        core.report_observation(observation)
+        budget = text_budget() * 3 if args.within else text_budget()
+        shown = el.render_found(observation, words=words, within=args.within, controls=args.controls,
+                                budget=budget, coords=args.coords)
+        print(shown)
+        if loading:
+            print("The page shows almost nothing: it is still loading, or drawing itself. Wait and look again.")
+        door.note_look(shown, observation)
         return EXIT_OK
 
     if command == "read":

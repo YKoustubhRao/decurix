@@ -1302,3 +1302,8 @@ explains the one thing Windows cannot do - virtualization off in the firmware. T
   see the machine's folders, so the prelude's `cd` into `t.TempDir()` failed; under Git Bash the same test passed.
   Probing it by running it took 35 s, because it starts WSL. Recognise WSL's bash by its folder and skip (`wslBash`),
   without running it.
+- **A partial look must never be a listing for soul (`gui find`, 2026-12-04).** Soul keeps each window's newest whole
+  listing for the checks before a filing (`noteListing`) and shortens older screens when a new listing arrives
+  (`listsScreen`). Scoping `gui observe` with flags (`--within`, `--controls`) would have made a partial look replace
+  the window's whole listing, hiding its figures from those checks. So scoping is a command of its own, `gui find`:
+  a screen command (`screenVerbRe`) but not a listing (`observeRe`).

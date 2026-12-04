@@ -1080,3 +1080,4 @@ One line per gotcha; open the named file and search for the quoted start.
 - [part-6.md](gotchas/part-6.md): Review points left open are no checked done; a cut report lost them and a saved-not-filed return went out checked
 - [part-6.md](gotchas/part-6.md): The chat showed no checked/unchecked outcome and failed contrast in places; tokens, a contrast test, and a 390px window is not a phone
 - [part-6.md](gotchas/part-6.md): A bash test failed only from PowerShell: its first bash is WSL's, which cannot see the machine's folders; recognise it by folder, never run it to ask
+- [part-6.md](gotchas/part-6.md): A partial look must never be a listing for soul: gui find is a screen command, never a listing, so it never hides a window's figures from the checks before a filing

@@ -672,9 +672,186 @@ def render(observation, budget=3500, coords=False, only_group=None):
 
     if hidden:
         lines.append(
-            f"({hidden} more elements not shown. `observe --window <title>` lists one window in full.)"
+            f"({hidden} more elements not shown. `gui find WORDS` finds them by what they say; "
+            "`observe --window <title>` lists one window in full.)"
         )
 
+    return "\n".join(lines)
+
+
+# ============================================================
+# Finding on a screen (gui find)
+#
+# A listing is cut at its budget (3500 characters for a local model), so on a long page or a busy app the control
+# an engine needs may not be in it. gui find searches every element of the same look, by the words a person would
+# use ("save invoice", "customer field", "row 3 amount"), or lists one part of the screen (--within e12: a form, a
+# dialog, a row) or only what can be acted on (--controls). The refs are the look's own, so the next action uses
+# them as it would a listing's. After Claude in Chrome's find and read_page (its ref_id and interactive filter),
+# done in code: words matched, never a model's guess at what was meant - the engine still judges what it is shown.
+# ============================================================
+
+# Words that say what kind of control is wanted, not what it says: each narrows the search to those roles.
+FIND_ROLE_WORDS = {
+    "button": {"button", "toggle"}, "buttons": {"button", "toggle"},
+    "link": {"link"}, "links": {"link"},
+    "field": {"textbox", "combobox", "spinbutton"}, "fields": {"textbox", "combobox", "spinbutton"},
+    "input": {"textbox", "combobox", "spinbutton"}, "textbox": {"textbox"},
+    "checkbox": {"checkbox"}, "tickbox": {"checkbox"}, "radio": {"radio"},
+    "dropdown": {"combobox", "listbox"}, "combobox": {"combobox"},
+    "menu": {"menu", "menuitem"}, "tab": {"tab"}, "tabs": {"tab"},
+    "cell": {"cell"}, "row": {"row"}, "rows": {"row"}, "heading": {"heading"},
+    "icon": {"icon", "image"}, "image": {"image", "icon"}, "dialog": {"dialog"},
+}
+_FIND_SKIP = {"the", "a", "an", "of", "to", "in", "on", "for", "and", "with", "at", "by", "its", "this", "that"}
+FIND_LIMIT = 15
+
+
+def _find_words(text):
+    return [w for w in re.findall(r"[^\W_]+", (text or "").lower()) if w not in _FIND_SKIP]
+
+
+def _word_in(word, haystack_words):
+    """A wanted word is in a text as a word or the start of one ("invoice" finds "Invoices"); a figure only whole."""
+
+    if word.isdigit():
+        return word in haystack_words
+    return any(h == word or h.startswith(word) for h in haystack_words)
+
+
+def within_element(elements, ref):
+    """The element `ref` names and every element inside it: the same window, and either its path goes on from the
+    container's or its box lies inside the container's. Raises ComputerError when the ref is not on the screen."""
+
+    container = next((e for e in elements if e.get("ref") == ref), None)
+    if container is None:
+        raise ComputerError(f"{ref} is not on the screen now. Run gui observe (or gui find) again and use a ref it shows.")
+    prefix = (container.get("path") or "") + " > "
+    base_prefix = _base(container.get("path")) + " > "
+    inside = []
+    for e in elements:
+        if e is container:
+            inside.append(e)
+            continue
+        if e.get("group") != container.get("group"):
+            continue
+        path = e.get("path") or ""
+        if path.startswith(prefix) or (base_prefix != " > " and path.startswith(base_prefix)) \
+                or (container.get("box") and _inside(e.get("box"), container.get("box"))):
+            inside.append(e)
+    return container, inside
+
+
+def search(elements, words="", controls=False):
+    """
+    The elements that match `words`, best first, as (matches, closest): every wanted word stands in the element's
+    name, value or the containers on its path (its form, its row); a role word (button, field, link ...) narrows the
+    roles instead. With no element holding every word, `closest` is True and the matches are those holding the most.
+    controls: only what can be acted on (INTERACTIVE_ROLES).
+    """
+
+    wanted = _find_words(words)
+    roles = set()
+    text_words = []
+    for w in wanted:
+        if w in FIND_ROLE_WORDS:
+            roles |= FIND_ROLE_WORDS[w]
+        else:
+            text_words.append(w)
+
+    scored = []
+    for order, e in enumerate(elements):
+        role = e.get("role") or ""
+        if controls and role not in INTERACTIVE_ROLES:
+            continue
+        if roles and role not in roles:
+            continue
+        name_words = _find_words(e.get("name"))
+        # A secret field's value is already "[withheld]" here (core.observe), so no search can match on a secret.
+        value_words = _find_words(e.get("value"))
+        place_words = _find_words(_within(e.get("path")))
+        hits, score = 0, 0
+        for w in text_words:
+            if _word_in(w, name_words):
+                hits, score = hits + 1, score + 3
+            elif _word_in(w, value_words):
+                hits, score = hits + 1, score + 2
+            elif _word_in(w, place_words):
+                hits, score = hits + 1, score + 1
+        if text_words and hits == 0:
+            continue
+        exact = bool(text_words) and " ".join(text_words) == " ".join(name_words)
+        scored.append((hits, exact, score, role in INTERACTIVE_ROLES, -order, e))
+
+    if not scored:
+        return [], False
+    best = max(s[0] for s in scored)
+    closest = bool(text_words) and best < len(text_words)
+    kept = [s for s in scored if s[0] == best] if text_words else scored
+    kept.sort(key=lambda s: s[:5], reverse=True)
+    return [s[5] for s in kept], closest
+
+
+def render_found(observation, words="", within=None, controls=False, budget=3500, coords=False):
+    """
+    What gui find prints: the elements that match (at most FIND_LIMIT with words), or everything inside one element
+    (--within) up to the budget, each as a listing shows it, with the window and the place it sits in.
+    """
+
+    elements = observation["elements"]
+    total = len(elements)
+    titles = {g["id"]: g.get("title") or "" for g in observation.get("groups", [])}
+    scope = ""
+    if within:
+        container, elements = within_element(elements, within)
+        scope = f" inside {describe(container)}"
+
+    what = " ".join((words or "").split())
+    if what:
+        matches, closest = search(elements, what, controls=controls)
+        limit = FIND_LIMIT
+    else:
+        matches = [e for e in elements if not controls or e.get("role") in INTERACTIVE_ROLES]
+        closest, limit = False, None
+    kind = "controls" if controls else "elements"
+
+    if not matches:
+        lines = [f"Nothing{scope} matches {_quote(what, 80) if what else 'that'} among the {total} elements on the "
+                 f"screen now."]
+        lines.append("Try other words (the label as the screen shows it), gui observe for the whole screen, or for "
+                     "something with no words (an icon, a picture) gui click --see \"what it looks like and where\".")
+        return "\n".join(lines)
+
+    count = f"{len(matches)} {kind if len(matches) != 1 else kind[:-1]}{scope}"
+    if what:
+        head = (f"No element{scope} holds every word of {_quote(what, 80)}; the closest {len(matches)}:" if closest else
+                f"{count} {'match' if len(matches) != 1 else 'matches'} {_quote(what, 80)} "
+                f"(of {total} on the screen), best first:")
+    else:
+        head = f"{count} (of {total} on the screen):"
+    lines = [head]
+    used = len(head) + 1
+    shown = 0
+    for e in matches:
+        if limit is not None and shown == limit:
+            break
+        line = element_line(e, coords=coords)
+        place = _within(e.get("path"))
+        where = titles.get(e.get("group")) or ""
+        tail = []
+        if where:
+            tail.append(f"window {_quote(where, 50)}")
+        if place and not within:
+            tail.append(f"in {_quote(place, 70)}")
+        if tail:
+            line += "  - " + ", ".join(tail)
+        if used + len(line) + 1 > budget:
+            break
+        lines.append(line)
+        used += len(line) + 1
+        shown += 1
+    if shown < len(matches):
+        lines.append(f"({len(matches) - shown} more not shown: add words to narrow it"
+                     + (", or use --within REF for one part of the screen)" if not within else ")"))
     return "\n".join(lines)
 
 
