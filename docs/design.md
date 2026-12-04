@@ -143,7 +143,9 @@ Touch targets are 29px or more.
 `go run ./cmd/decurix-uipreview` serves the real templates with made-up data, one link per state, at
 `http://127.0.0.1:8199/`. It needs no desktop or Docker. Before and after a UI change, look at every state it
 touches in light and dark, at desktop and phone width; put the screenshots in the change's description. A new state
-of a page gets a fixture in `cmd/decurix-uipreview/fixtures.go`.
+of a page gets a fixture: the chat page's in `cmd/decurix-uipreview/fixtures.go`, the Desktops page's (`/desktops`:
+a card working, needing you, paused, resting to save memory, crashed and stopped, one resource alert, and the create
+dialog's host apps) in `cmd/decurix-uipreview/desktops.go`.
 
 ## 14. What the checks enforce
 

@@ -38,3 +38,33 @@ func TestEveryPreviewStateRenders(t *testing.T) {
 		t.Fatal("the index does not list every state")
 	}
 }
+
+func TestTheDesktopsPreviewRendersEveryCardAndItsOverview(t *testing.T) {
+	now := time.Now()
+	mux := newMux(webui.NewRenderer(), now)
+
+	page := httptest.NewRecorder()
+	mux.ServeHTTP(page, httptest.NewRequest(http.MethodGet, "/desktops", nil))
+	if page.Code != http.StatusOK {
+		t.Fatalf("/desktops: %d", page.Code)
+	}
+	var overview struct {
+		Desktops map[string]map[string]any `json:"desktops"`
+	}
+	poll := httptest.NewRecorder()
+	mux.ServeHTTP(poll, httptest.NewRequest(http.MethodGet, "/api/desktops/overview?ids=x", nil))
+	if err := json.Unmarshal(poll.Body.Bytes(), &overview); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range desktopsFixture(now) {
+		if !strings.Contains(page.Body.String(), `data-desktop-id="`+c.desktop.ID+`"`) {
+			t.Errorf("no card for %s", c.desktop.ID)
+		}
+		if overview.Desktops[c.desktop.ID]["activity"] == nil {
+			t.Errorf("the overview says nothing of %s", c.desktop.ID)
+		}
+	}
+	if !strings.Contains(page.Body.String(), "Idle (Paused)") {
+		t.Error("the paused card has no badge")
+	}
+}

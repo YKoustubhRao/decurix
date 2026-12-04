@@ -98,6 +98,8 @@ func newMux(renderer *webui.Renderer, now time.Time) *http.ServeMux {
 
 	mux.HandleFunc("/api/desktops/step-image", serveStepImage)
 
+	addDesktopsPage(mux, renderer, now)
+
 	mux.HandleFunc("/favicon.svg", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "image/svg+xml")
 		_, _ = w.Write(web.FaviconSVG)
@@ -116,7 +118,9 @@ func serveIndex(w http.ResponseWriter, states map[string]chatState) {
 
 	page := template.Must(template.New("index").Parse(`<!DOCTYPE html><meta charset="utf-8"><title>Decurix previews</title>
 <style>body{font:14px system-ui;margin:40px;max-width:640px}li{margin:6px 0}</style>
-<h1>Chat page, every state</h1><p>Made-up data. Light and dark follow the system, or the page's own toggle.</p><ul>
+<h1>Previews</h1><p>Made-up data. Light and dark follow the system, or the page's own toggle.</p>
+<p><a href="/desktops">Desktops page</a> — a card in each state, one resource alert, the create dialog's host apps.</p>
+<h2>Chat page, every state</h2><ul>
 {{range .}}<li><a href="/view/{{.ID}}">{{.ID}}</a> — {{.Note}}</li>{{end}}</ul>`))
 	type row struct{ ID, Note string }
 	rows := make([]row, 0, len(ids))
