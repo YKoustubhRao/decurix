@@ -353,8 +353,8 @@
       line.setAttribute("x2", b.x);
       line.setAttribute("y2", b.y);
       line.setAttribute("marker-end", "url(#dagArrow)");
-      line.addEventListener("click", function(){
-        if(window.confirm("Delete this edge?")){ deleteEdge(edge.id); }
+      line.addEventListener("click", async function(){
+        if(await Decurix.ask({title: "Delete this edge?", action: "Delete", danger: true})){ deleteEdge(edge.id); }
       });
 
       edgesLayer.appendChild(line);
@@ -533,10 +533,11 @@
 
   document.getElementById("deleteNodeBtn").addEventListener("click", async function(){
     if(!selectedNodeId){ return; }
-    if(!window.confirm("Delete this node? Its edges go with it.")){ return; }
+    var nodeId = selectedNodeId;
+    if(!(await Decurix.ask({title: "Delete this node?", body: "Its edges go with it.", action: "Delete", danger: true}))){ return; }
 
     try{
-      await post("/api/dags/nodes/delete", {id: selectedNodeId});
+      await post("/api/dags/nodes/delete", {id: nodeId});
       closeInspector();
       await loadDag();
     }catch(e){
@@ -676,7 +677,9 @@
       cancel.textContent = "Cancel";
       cancel.addEventListener("click", async function(event){
         event.stopPropagation();
-        if(!window.confirm("Cancel this run? Nothing more of it is sent; a task already on a desktop keeps running there.")){ return; }
+        if(!(await Decurix.ask({title: "Cancel this run?",
+          body: "Nothing more of it is sent; a task already on a desktop keeps running there.",
+          action: "Cancel run", cancel: "Keep it", danger: true}))){ return; }
         try{
           await post("/api/dags/runs/cancel", {id: run.id});
           toast("Run cancelled");

@@ -453,3 +453,57 @@ func TestANoteWhileStillWorkingKeepsTheTurnRunning(t *testing.T) {
 		t.Fatal("a note with nothing running opened a turn")
 	}
 }
+
+// A finished task's answer carries whether its final check judged it, through a restart; nothing else carries it.
+func TestAnAnswerKeepsWhetherItWasChecked(t *testing.T) {
+	path := filepath.Join(t.TempDir(), sqlitedb.FileName)
+
+	db, err := sqlitedb.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	s, err := NewStore(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	yes := true
+	s.AppendUserRequest("desktop-1", "task-1", "sum the invoices")
+	s.AppendAgentOutcome("desktop-1", "task-1", KindEntry, "The total is 4,210.", &yes)
+	s.AppendUserRequest("desktop-1", "task-2", "rename the folder")
+	s.AppendAgentOutcome("desktop-1", "task-2", KindEntry, "Renamed.", nil)
+	s.AppendUserRequest("desktop-1", "task-3", "send the report")
+	s.AppendAgentReply("desktop-1", "task-3", KindQuery, "To whom?")
+	s.AppendAgentOutcome("desktop-1", "task-3", KindError, "It failed.", &yes)
+	db.Close()
+
+	db, err = sqlitedb.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+
+	s, err = NewStore(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	entries := s.Snapshot("desktop-1").Entries
+	if len(entries) != 7 {
+		t.Fatalf("%d entries after reopening, want 7", len(entries))
+	}
+
+	if c := entries[1].Checked; c == nil || !*c {
+		t.Fatalf("a checked answer came back as %v", c)
+	}
+	// No word from the desktop is not checked, never unknown.
+	if c := entries[3].Checked; c == nil || *c {
+		t.Fatalf("an answer with no check came back as %v, want false", c)
+	}
+	for _, i := range []int{0, 2, 4, 5, 6} {
+		if entries[i].Checked != nil {
+			t.Fatalf("entry %d (%s %s) carries checked=%v; only an answer may", i, entries[i].Role, entries[i].Kind, *entries[i].Checked)
+		}
+	}
+}

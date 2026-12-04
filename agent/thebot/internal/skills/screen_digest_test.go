@@ -141,3 +141,19 @@ func TestMeasureAGUIStage(t *testing.T) {
 	fmt.Printf("GUI stage, %d turns: %d tokens re-sent today, %d with shortened listings (%.0f%% less); last turn %d -> %d\n",
 		turns, before, after, 100*float64(before-after)/float64(before), (32000+10*6000+20*300+30*60)/4, (32000+6000+29*460)/4)
 }
+
+// gui find shows part of a look: it is a screen command (its output is the screen as it was, shortened when stale),
+// but never a new listing, so it does not supersede the whole screen's listing whose refs and figures are still in use.
+func TestAFindIsPartOfALookNotAListing(t *testing.T) {
+	for _, command := range []string{"gui find save button", "gui find --within e12", "gui find --controls customer"} {
+		if !screenOnly(command) {
+			t.Errorf("%q is a screen command", command)
+		}
+		if listsScreen(command) {
+			t.Errorf("%q is not a listing of the whole screen", command)
+		}
+	}
+	if got := unmarkedCommand("gui find supplier field"); got != "gui find supplier field" {
+		t.Errorf("a bare gui find is a command, got %q", got)
+	}
+}

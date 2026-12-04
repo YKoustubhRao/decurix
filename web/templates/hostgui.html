@@ -5,7 +5,9 @@
 <title>{{.Title}}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-  html, body { margin: 0; height: 100%; background: #1b1b1b; overflow: hidden; }
+  :root { --paper: #1b1b1b; --note-bg: rgba(27,27,27,.8); --text: #d8d8d8; --text-3: #9a9a9a; --hint: #8a8a8a;
+          --track: #555; --danger: #ffb4a8; }
+  html, body { margin: 0; height: 100%; background: var(--paper); overflow: hidden; }
   #stage { display: none; position: relative; width: fit-content; margin: 0 auto; line-height: 0; user-select: none; }
   #screen { display: block; max-width: 100vw; max-height: 100vh; width: auto; height: auto; outline: none; }
   /* The app's own controls, laid exactly over the picture: invisible to a person, but real buttons and fields to the
@@ -18,13 +20,13 @@
             white-space: nowrap; outline: none; appearance: none; -webkit-appearance: none; cursor: default; }
   #ax > .t { pointer-events: none; }
   #ax > input::placeholder { color: transparent; } /* a field's name, for the VM's browser to read; never drawn */
-  #note { position: fixed; left: 8px; bottom: 6px; color: #9a9a9a; font: 11px/1.3 system-ui, sans-serif; max-width: 40%;
-          background: rgba(27,27,27,.8); padding: 2px 6px; border-radius: 4px; pointer-events: none; }
-  #msg { color: #d8d8d8; font: 15px/1.5 system-ui, sans-serif; padding: 28px; max-width: 560px; }
-  #msg.error { color: #ffb4a8; }
-  #msg small { display: block; margin-top: 10px; color: #8a8a8a; }
+  #note { position: fixed; left: 8px; bottom: 6px; color: var(--text-3); font: 11px/1.3 system-ui, sans-serif; max-width: 40%;
+          background: var(--note-bg); padding: 2px 6px; border-radius: 4px; pointer-events: none; }
+  #msg { color: var(--text); font: 15px/1.5 system-ui, sans-serif; padding: 28px; max-width: 560px; }
+  #msg.error { color: var(--danger); }
+  #msg small { display: block; margin-top: 10px; color: var(--hint); }
   #msg .spin { display: inline-block; width: 14px; height: 14px; margin-right: 10px; vertical-align: -2px;
-    border: 2px solid #555; border-top-color: #d8d8d8; border-radius: 50%; animation: spin .8s linear infinite; }
+    border: 2px solid var(--track); border-top-color: var(--text); border-radius: 50%; animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 </style>
 </head>

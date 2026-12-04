@@ -211,7 +211,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 
   document.querySelectorAll("[data-delete]").forEach(function(button){
     button.addEventListener("click", async function(){
-      if(!window.confirm("Delete this DAG? This removes its nodes, edges and run history.")){ return; }
+      if(!(await Decurix.ask({title: "Delete this DAG?", body: "This removes its nodes, edges and run history.",
+        action: "Delete", danger: true}))){ return; }
 
       try{
         await post("/api/dags/delete", {id: button.dataset.delete});

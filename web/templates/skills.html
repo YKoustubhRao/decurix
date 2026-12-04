@@ -352,7 +352,8 @@
     }
 
     deleteBtn.addEventListener("click", async function(){
-      if(!window.confirm("Forget “" + skill.title + "”? The recordings it was taught from are kept.")){ return; }
+      if(!(await Decurix.ask({title: "Forget “" + skill.title + "”?", body: "The recordings it was taught from are kept.",
+        action: "Forget", danger: true}))){ return; }
       busyWhile(async function(){
         await post("/api/desktops/skills/delete", {id: desktopID, name: skill.name});
         toast("Forgotten.");
@@ -389,7 +390,7 @@
     });
 
     deleteBtn.addEventListener("click", async function(){
-      if(!window.confirm("Throw away this unfinished lesson?")){ return; }
+      if(!(await Decurix.ask({title: "Throw away this unfinished lesson?", action: "Throw away", danger: true}))){ return; }
       busyWhile(async function(){
         await post("/api/desktops/skills/delete", {id: desktopID, name: skill.name});
         refresh();
@@ -480,7 +481,8 @@
     });
 
     deleteBtn.addEventListener("click", async function(){
-      if(!window.confirm("Forget how it does this? The next request of this kind is worked out again from nothing.")){ return; }
+      if(!(await Decurix.ask({title: "Forget how it does this?",
+        body: "The next request of this kind is worked out again from nothing.", action: "Forget", danger: true}))){ return; }
       busyWhile(async function(){
         await post("/api/desktops/playbooks/delete", {id: desktopID, name: item.name});
         toast("Forgotten.");
@@ -564,13 +566,14 @@
         var failed = (run.stages || []).some(function(s){ return s.id === stage && s.status === "failed"; });
         if(!failed){ return; }
         out.push({verb: verb, label: "Retry stage " + stage, command: "/workflow retry " + run.run_id + " " + stage,
-                  confirm: "Retry stage \"" + stage + "\" of " + run.title + "?"});
+                  confirm: {title: "Retry stage \"" + stage + "\" of " + run.title + "?", action: "Retry"}});
       }else if(!stage && verb === "resume"){
         out.push({verb: verb, label: "Continue workflow", command: "/workflow resume " + run.run_id,
-                  confirm: "Continue " + run.title + " from where it stopped?"});
+                  confirm: {title: "Continue " + run.title + " from where it stopped?", action: "Continue"}});
       }else if(!stage && verb === "cancel"){
         out.push({verb: verb, label: "Cancel workflow", command: "/workflow cancel " + run.run_id,
-                  confirm: "Cancel remaining stages? Changes already made will be kept."});
+                  confirm: {title: "Cancel the remaining stages?", body: "Changes already made will be kept.",
+                            action: "Cancel stages", cancel: "Keep going", danger: true}});
       }
     });
     return out;
@@ -597,8 +600,9 @@
     workflowActions(run).forEach(function(action){
       var b = button(action.label, "btn-default");
       b.disabled = workflowBusy && action.verb !== "cancel";
-      b.addEventListener("click", function(){
-        if(!window.confirm(action.confirm)){ return; }
+      // Each action carries the words of its own ask (workflowActions).
+      b.addEventListener("click", async function(){
+        if(!(await Decurix.ask(action.confirm))){ return; }
         sendWorkflow(action.command, b);
       });
       actions.appendChild(b);

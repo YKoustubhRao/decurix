@@ -20,6 +20,9 @@ try{
  *
  * Color is semantic, not decorative: green = live, neutral = idle,
  * red = destructive. Everything else is paper and ink.
+ *
+ * The rules for using these are docs/design.md; design_test.go holds
+ * every text colour to 4.5:1 on the surfaces it sits on, in both modes.
  * ------------------------------------------------------------------ */
 :root{
   --paper:#f6f5f2;
@@ -31,7 +34,7 @@ try{
 
   --text:#1a1917;
   --text-2:#5b584f;
-  --text-3:#8b8779;
+  --text-3:#6f6b60;
 
   --accent:#136c4b;
   --accent-hover:#0f5a3e;
@@ -44,8 +47,23 @@ try{
   --idle-soft:rgba(139,135,121,.14);
   --danger:#a03528;
   --danger-soft:rgba(160,53,40,.09);
-  --busy:#9a6a00;
+  --busy:#8a5f00;
   --busy-soft:rgba(196,140,0,.14);
+  --asleep:#0369a1;
+  --asleep-soft:rgba(3,105,161,.11);
+
+  /* text on a fill of --accent (the person's own chat bubble) */
+  --accent-ink:#ffffff;
+
+  /* The chat page's backdrop, after the desktops' own wallpaper, and the text that sits on it. One look in both
+     modes, so it is defined here only. */
+  --backdrop:
+    radial-gradient(900px 480px at 12% -8%, rgba(255,214,10,.30), transparent 62%),
+    radial-gradient(760px 560px at 105% 105%, rgba(255,120,20,.22), transparent 58%),
+    linear-gradient(150deg, #050302 0%, #330503 18%, #7a0f07 38%, #c21f0c 56%, #e85f0f 74%, #ffb703 90%, #ffe066 100%);
+  --on-backdrop:#fdf6ec;
+  /* The dim laid over the page behind a dialog. */
+  --scrim:rgba(20,18,15,.45);
 
   --btn:#1c1b18;
   --btn-hover:#35322b;
@@ -75,7 +93,7 @@ try{
 
     --text:#f2f0ea;
     --text-2:#a9a59a;
-    --text-3:#7b766b;
+    --text-3:#8e897d;
 
     --accent:#4fbd8b;
     --accent-hover:#6ad0a1;
@@ -90,6 +108,10 @@ try{
     --danger-soft:rgba(232,131,111,.13);
     --busy:#e0b243;
     --busy-soft:rgba(224,178,67,.15);
+    --asleep:#38bdf8;
+    --asleep-soft:rgba(56,189,248,.16);
+
+    --accent-ink:#0b2117;
 
     --btn:#f2f0ea;
     --btn-hover:#ffffff;
@@ -111,7 +133,7 @@ try{
 
   --text:#f2f0ea;
   --text-2:#a9a59a;
-  --text-3:#7b766b;
+  --text-3:#8e897d;
 
   --accent:#4fbd8b;
   --accent-hover:#6ad0a1;
@@ -126,6 +148,10 @@ try{
   --danger-soft:rgba(232,131,111,.13);
   --busy:#e0b243;
   --busy-soft:rgba(224,178,67,.15);
+  --asleep:#38bdf8;
+  --asleep-soft:rgba(56,189,248,.16);
+
+  --accent-ink:#0b2117;
 
   --btn:#f2f0ea;
   --btn-hover:#ffffff;
@@ -481,7 +507,7 @@ svg{display:block;flex:none}
 }
 .status.running{background:var(--live-soft);color:var(--live)}
 .status.provisioning{background:var(--busy-soft);color:var(--busy)}
-.status.paused{background:rgba(56, 189, 248, 0.16);color:#38bdf8}
+.status.paused{background:var(--asleep-soft);color:var(--asleep)}
 .status.stopped{background:var(--idle-soft);color:var(--text-2)}
 
 /* A desktop's pill is a traffic light: green (live) is up and free, yellow
@@ -650,7 +676,11 @@ dialog{
   color:var(--text);
   box-shadow:var(--shadow-3)
 }
-dialog::backdrop{background:rgba(20,18,15,.45);backdrop-filter:blur(2px)}
+dialog::backdrop{background:var(--scrim);backdrop-filter:blur(2px)}
+/* Decurix.ask's dialog: its words may run to several lines. */
+dialog.ask .dialog-head p{color:var(--text-2);white-space:pre-line;overflow-wrap:anywhere}
+/* With no field below, the words need their own room above the buttons. */
+dialog.ask.bare .dialog-head{padding-bottom:18px}
 dialog[open]{animation:dialog-in .16s ease-out}
 
 @keyframes dialog-in{from{opacity:0;transform:translateY(6px) scale(.99)}to{opacity:1;transform:none}}
@@ -675,7 +705,7 @@ dialog[open]{animation:dialog-in .16s ease-out}
   border-radius:0 0 var(--r-xl) var(--r-xl)
 }
 
-/* ---------- toasts (replaces alert()) ---------- */
+/* ---------- toasts (in place of the browser's own alerts) ---------- */
 
 .docker-banner{padding:9px 16px;background:var(--danger-soft);color:var(--danger);font-size:13px;font-weight:550;text-align:center;border-bottom:1px solid var(--line)}
 .docker-banner[hidden]{display:none}
@@ -747,10 +777,11 @@ body.busy{cursor:progress}
   .model-chip-name{display:none}
   .model-menu .menu-panel{width:min(320px,calc(100vw - 26px))}
   /* Seven sections do not fit a phone: the nav scrolls on its own, so the
-     page never scrolls sideways and every section stays reachable. */
+     page never scrolls sideways and every section stays reachable. The fade
+     is a mask: only its alpha counts, so it names no colour. */
   .nav{margin-left:0;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;
-       -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent);
-               mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent)}
+       -webkit-mask-image:linear-gradient(90deg,black calc(100% - 18px),transparent);
+               mask-image:linear-gradient(90deg,black calc(100% - 18px),transparent)}
   .nav::-webkit-scrollbar{display:none}
   .nav::after{content:"";flex:none;width:18px}
   .nav a{padding:0 9px;font-size:13px;flex:none;white-space:nowrap}
@@ -1009,6 +1040,80 @@ body.busy{cursor:progress}
         fn();
       });
     }, ms);
+  }
+
+  /* ---- asking a person: the app's own confirm and prompt ----
+     ask({title, body, action, danger}) opens one dialog and resolves to true or
+     false. With input (the field's label, plus value and placeholder if wanted)
+     it resolves to the trimmed text, "" when left empty, or null. Cancel, Esc
+     and a click outside are each a no. It is for the page's own questions (delete
+     this?); an approval a worker asks for is answered only in the chat, under
+     the gate's words (docs/design.md, Asking a person). */
+  var askSeq = 0;
+
+  function ask(opts){
+    opts = opts || {};
+    return new Promise(function(resolve){
+      var dialog = node("dialog", "ask");
+      var head = node("div", "dialog-head");
+      var words = node("div");
+      var title = node("h2", "", opts.title || "Are you sure?");
+      title.id = "ask-title-" + (++askSeq);
+      dialog.setAttribute("aria-labelledby", title.id);
+      words.appendChild(title);
+      if(opts.body){ words.appendChild(node("p", "", opts.body)); }
+      head.appendChild(words);
+      dialog.appendChild(head);
+
+      var field = null;
+      if(opts.input){
+        var body = node("div", "dialog-body");
+        var wrap = node("label", "field");
+        wrap.appendChild(node("span", "field-label", opts.input));
+        field = node("input", "input");
+        field.type = "text";
+        field.value = opts.value || "";
+        if(opts.placeholder){ field.placeholder = opts.placeholder; }
+        wrap.appendChild(field);
+        body.appendChild(wrap);
+        dialog.appendChild(body);
+      }
+
+      if(!field){ dialog.classList.add("bare"); }
+
+      var foot = node("div", "dialog-foot");
+      var cancel = node("button", "btn btn-quiet", opts.cancel || "Cancel");
+      var ok = node("button", "btn " + (opts.danger ? "btn-danger" : "btn-primary"), opts.action || "OK");
+      cancel.type = ok.type = "button";
+      foot.append(cancel, ok);
+      dialog.appendChild(foot);
+
+      var no = field ? null : false;
+      var answer = no;
+      cancel.addEventListener("click", function(){ dialog.close(); });
+      ok.addEventListener("click", function(){
+        answer = field ? field.value.trim() : true;
+        dialog.close();
+      });
+      if(field){
+        field.addEventListener("keydown", function(e){
+          if(e.key === "Enter" && !e.isComposing){ e.preventDefault(); ok.click(); }
+        });
+      }
+      // The dialog has no padding, so a click on the dialog itself is on the dim around it.
+      dialog.addEventListener("click", function(e){ if(e.target === dialog){ dialog.close(); } });
+      dialog.addEventListener("close", function(){
+        dialog.remove();
+        resolve(answer);
+      });
+
+      document.body.appendChild(dialog);
+      dialog.showModal();
+      // Something that cannot be undone starts on Cancel; a field starts in the field.
+      if(field){ field.focus(); field.select(); }
+      else if(opts.danger){ cancel.focus(); }
+      else { ok.focus(); }
+    });
   }
 
   /* ---- toasts ---- */
@@ -1891,6 +1996,7 @@ body.busy{cursor:progress}
     later: later,
     relativeTimes: relativeTimes,
     toast: toast,
+    ask: ask,
     markSent: markSent,
     busy: busy,
     post: post,

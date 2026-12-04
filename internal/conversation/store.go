@@ -107,6 +107,11 @@ type Entry struct {
 	TaskID  string `json:"task_id,omitempty"`
 	Verdict string `json:"verdict,omitempty"`
 
+	// Checked is set only on a finished task's answer: whether the desktop's final check judged it (true), or not
+	// (false: it said nothing, or said no). Absent on every other entry, so the chat marks an answer "Checked" or
+	// "Not checked" and never guesses about a question, a failure or a still-working receipt.
+	Checked *bool `json:"checked,omitempty"`
+
 	Steps     []Step    `json:"steps,omitempty"`
 	CreatedAt time.Time `json:"created_at"`
 }
@@ -177,6 +182,8 @@ var schema = []string{
 	`DROP INDEX chat_messages_desktop`,
 	`CREATE INDEX chat_entries_desktop ON chat_entries (desktop_id)`,
 	`ALTER TABLE chat_steps RENAME COLUMN message_id TO entry_id`,
+	// NULL for every entry that is not a finished task's answer, and for answers kept before this step.
+	`ALTER TABLE chat_entries ADD COLUMN checked INTEGER`,
 }
 
 // Store is a set of per-desktop chat threads, held in memory and written
@@ -347,7 +354,7 @@ func (s *Store) AppendUserRequest(desktopID, taskID, content string) Entry {
 	// demonstration came back with the demonstration's clicks attached to
 	// its reply, as if the agent had done them to answer it.
 	if current.running && current.openedBySteps() {
-		s.appendAgentReplyLocked(desktopID, "", KindEntry, UnrequestedActivity)
+		s.appendAgentReplyLocked(desktopID, "", KindEntry, UnrequestedActivity, nil)
 	}
 
 	entry := s.newEntry(desktopID, taskID, RoleUser, KindEntry, content)
@@ -393,7 +400,18 @@ func (s *Store) AppendAgentReply(desktopID, taskID, kind, content string) Entry 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	return s.appendAgentReplyLocked(desktopID, taskID, kind, content)
+	return s.appendAgentReplyLocked(desktopID, taskID, kind, content, nil)
+}
+
+// AppendAgentOutcome is AppendAgentReply for a finished task's answer: checked is whether the desktop's final check
+// judged it, shown beside the answer. A nil checked is kept as not checked (false), never as unknown.
+func (s *Store) AppendAgentOutcome(desktopID, taskID, kind, content string, checked *bool) Entry {
+	judged := checked != nil && *checked
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return s.appendAgentReplyLocked(desktopID, taskID, kind, content, &judged)
 }
 
 // AppendAgentNote records an agent reply that does not end the turn: the desktop is still working (a planned run
@@ -406,7 +424,7 @@ func (s *Store) AppendAgentNote(desktopID, taskID, kind, content string) Entry {
 
 	current := s.threadFor(desktopID)
 	if !current.running {
-		return s.appendAgentReplyLocked(desktopID, taskID, kind, content)
+		return s.appendAgentReplyLocked(desktopID, taskID, kind, content, nil)
 	}
 
 	entry := s.newEntry(desktopID, taskID, RoleAgent, agentKind(kind), content)
@@ -444,16 +462,19 @@ func (s *Store) EndTurn(desktopID, why string) bool {
 		return false
 	}
 
-	s.appendAgentReplyLocked(desktopID, "", KindError, why)
+	s.appendAgentReplyLocked(desktopID, "", KindError, why, nil)
 	return true
 }
 
 // appendAgentReplyLocked is AppendAgentReply with s.mu already held.
-func (s *Store) appendAgentReplyLocked(desktopID, taskID, kind, content string) Entry {
+func (s *Store) appendAgentReplyLocked(desktopID, taskID, kind, content string, checked *bool) Entry {
 	current := s.threadFor(desktopID)
 
 	entry := s.newEntry(desktopID, taskID, RoleAgent, agentKind(kind), content)
 	entry.Steps = current.steps
+	if entry.Kind == KindEntry {
+		entry.Checked = checked
+	}
 
 	var dropped []Entry
 
@@ -778,10 +799,10 @@ func (s *Store) persist(desktopID string, current *thread, write func(tx *sql.Tx
 
 func insertEntry(tx *sql.Tx, entry Entry) error {
 	_, err := tx.Exec(
-		`INSERT INTO chat_entries (id, desktop_id, role, kind, content, task_id, verdict, created_ns)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO chat_entries (id, desktop_id, role, kind, content, task_id, verdict, created_ns, checked)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		entry.ID, entry.DesktopID, entry.Role, entry.Kind, entry.Content,
-		entry.TaskID, entry.Verdict, sqlitedb.ToNS(entry.CreatedAt),
+		entry.TaskID, entry.Verdict, sqlitedb.ToNS(entry.CreatedAt), entry.Checked,
 	)
 	return err
 }
@@ -919,9 +940,13 @@ func loadEntries(db *sql.DB, desktopID string) ([]Entry, error) {
 	return sqlitedb.QueryAll(db, func(r sqlitedb.Scanner) (Entry, error) {
 		entry := Entry{DesktopID: desktopID}
 		var created int64
-		err := r.Scan(&entry.ID, &entry.Role, &entry.Kind, &entry.Content, &entry.TaskID, &entry.Verdict, &created)
+		var checked sql.NullBool
+		err := r.Scan(&entry.ID, &entry.Role, &entry.Kind, &entry.Content, &entry.TaskID, &entry.Verdict, &created, &checked)
 		entry.CreatedAt = sqlitedb.FromNS(created)
+		if checked.Valid {
+			entry.Checked = &checked.Bool
+		}
 		return entry, err
-	}, `SELECT id, role, kind, content, task_id, verdict, created_ns FROM chat_entries
+	}, `SELECT id, role, kind, content, task_id, verdict, created_ns, checked FROM chat_entries
 		 WHERE desktop_id = ? ORDER BY rowid`, desktopID)
 }

@@ -44,22 +44,24 @@
 .view-title{display:flex;align-items:center;gap:10px;min-width:0}
 .view-title h1{font-size:19px}
 
-.view-actions{margin-left:auto;flex:none}
+.view-actions{margin-left:auto;flex:none;display:flex;gap:8px}
 
 body{
   display:flex;
   flex-direction:column;
   min-height:100dvh;
-  background:
-    radial-gradient(900px 480px at 12% -8%, rgba(255,214,10,.30), transparent 62%),
-    radial-gradient(760px 560px at 105% 105%, rgba(255,120,20,.22), transparent 58%),
-    linear-gradient(150deg, #050302 0%, #330503 18%, #7a0f07 38%, #c21f0c 56%, #e85f0f 74%, #ffb703 90%, #ffe066 100%);
+  background:var(--backdrop)
 }
 main.wrap{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;width:100%}
 
+/* The head sits on the backdrop: the name in its own ink, everything else on a plate of the surface, so every
+   status colour keeps its contrast whatever part of the backdrop is behind it. */
 .view-title h1,
-.back-link{color:#fdf6ec}
-.back-link:hover{color:#fdf6ec}
+.back-link,
+.back-link:hover{color:var(--on-backdrop)}
+.back-link:hover{background:color-mix(in srgb,var(--on-backdrop) 14%,transparent)}
+.view-head .status,
+.view-head .chip{background:var(--surface);box-shadow:var(--shadow-1);white-space:nowrap;flex:none}
 
 /* The chat fills the page. It stays a positioned box so .chat can pin
    itself to all four edges and lay its own scroller and composer out. */
@@ -170,7 +172,7 @@ main.wrap{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;wid
 }
 .entry.from-user .bubble{
   background:var(--accent);
-  color:#fff;
+  color:var(--accent-ink);
   border-bottom-right-radius:4px
 }
 .entry.from-agent .bubble{
@@ -191,7 +193,8 @@ main.wrap{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;wid
   background:var(--surface-3);
   overflow-wrap:anywhere
 }
-.entry.from-user .bubble code{background:rgba(255,255,255,.18)}
+.entry.from-user .bubble code{background:color-mix(in srgb,var(--accent-ink) 18%,transparent)}
+.entry.from-user .bubble a{color:inherit;text-decoration:underline}
 
 .bubble pre{
   margin:9px 0 0;
@@ -202,7 +205,18 @@ main.wrap{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;wid
 }
 .bubble pre:first-child{margin-top:0}
 .bubble pre code{padding:0;background:none;font-size:12px;line-height:1.6}
-.entry.from-user .bubble pre{background:rgba(0,0,0,.22)}
+.entry.from-user .bubble pre{background:color-mix(in srgb,var(--accent-ink) 12%,transparent)}
+
+/* The little markdown a worker writes: lists, bold, links, headings as bold lines. */
+.bubble ul,.bubble ol{margin:6px 0 0;padding-left:21px}
+.bubble ul:first-child,.bubble ol:first-child{margin-top:0}
+.bubble li{margin:2px 0;white-space:pre-wrap}
+.bubble li::marker{color:var(--text-3)}
+.bubble p + ul,.bubble p + ol{margin-top:4px}
+.bubble ul + p,.bubble ol + p,.bubble pre + p{margin-top:9px}
+.bubble strong{font-weight:620}
+.bubble .md-head{font-weight:620}
+.bubble a{text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px}
 
 /* An approval request or a question is the one entry that blocks the agent
    until a human answers, so it never renders as an ordinary bubble. */
@@ -253,6 +267,21 @@ main.wrap{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;wid
 .verdict-btn.is-wrong[aria-pressed="true"]{background:var(--danger-soft);border-color:var(--danger);color:var(--danger)}
 .verdict-link{font-size:11px;color:var(--text-3)}
 .verdict-link:hover{color:var(--accent)}
+
+/* Whether the worker's own final check judged a finished answer: the chat never lets an unchecked answer read like
+   a checked one (tasks.DisplayOutcome is the same rule on every other page). */
+.outcome{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  height:22px;
+  padding:0 8px 0 7px;
+  border-radius:999px;
+  font-size:11.5px;
+  font-weight:600
+}
+.outcome.is-checked{background:var(--live-soft);color:var(--live)}
+.outcome.is-unchecked{background:var(--busy-soft);color:var(--busy)}
 
 /* A request this tab sent that the control plane's transcript does not show
    yet. It is drawn the moment Send is pressed, rather than when the desktop
@@ -370,14 +399,29 @@ main.wrap{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;wid
   display:flex;
   align-items:center;
   gap:9px;
+  min-width:0;
   padding:10px 14px;
   border:1px solid var(--line);
   border-radius:var(--r-lg);
   border-bottom-left-radius:4px;
   background:var(--surface-2);
   font-size:13.5px;
-  color:var(--text-2)
+  color:var(--text)
 }
+.working-now{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* The newest screen the worker acted on, while it works: opens the live screen. */
+.working-shot{
+  display:block;
+  width:min(240px,100%);
+  border:1px solid var(--line);
+  border-radius:var(--r-md);
+  overflow:hidden;
+  background:var(--surface-2)
+}
+.working-shot img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.working-shot:hover{border-color:var(--accent)}
+.working-shot[hidden]{display:none}
 
 .spinner{
   width:13px;height:13px;
@@ -388,15 +432,7 @@ main.wrap{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;wid
   animation:spin .7s linear infinite
 }
 
-.working-elapsed{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--text-3)}
-
-.working-latest{
-  font-size:12px;
-  color:var(--text-3);
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap
-}
+.working-elapsed{flex:none;font-family:var(--mono);font-size:11.5px;color:var(--text-3)}
 
 /* ---------- composer ---------- */
 
@@ -485,7 +521,9 @@ main.wrap{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;wid
 }
 .composer-hint .offline{margin-left:auto;color:var(--danger);font-weight:550;display:none}
 .composer-secret{display:inline-flex;align-items:center;gap:5px;margin-right:12px;cursor:pointer;white-space:nowrap}
-.approval-actions{display:flex;gap:8px;margin:-4px 0 12px 44px}
+/* Approve / Deny sit under the approval they answer, in line with its bubble (avatar 27px + gap 11px). */
+.approval-actions{display:flex;align-items:center;gap:8px;margin:-8px 0 0 38px}
+.approval-actions .hint{margin-left:4px}
 .composer-hint .offline.on{display:block}
 
 @media (max-width:720px){
@@ -497,6 +535,14 @@ main.wrap{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;wid
   .chat-inner,.composer-hint{padding-left:14px;padding-right:14px}
   .composer-inner{padding-left:14px;padding-right:7px}
   .entry-body,.working{max-width:88%}
+  .view-actions{gap:4px}
+  /* A phone has no Enter-to-send keyboard worth explaining. */
+  .composer-keys{display:none}
+}
+
+/* On a phone the name comes first: the model chip gives its room up. */
+@media (max-width:520px){
+  .view-title .chip{display:none}
   .chat-composer{padding-left:10px;padding-right:10px}
 }
 </style>
@@ -526,6 +572,10 @@ main.wrap{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;wid
 
     {{if eq .Desktop.Status "running"}}
     <div class="view-actions">
+      <a class="btn btn-default btn-sm" href="/desktop/{{.Desktop.ID}}/" target="_blank" rel="noopener" aria-label="Open the screen in a new tab" title="Open the screen in a new tab">
+        <svg width="14" height="14"><use href="#i-monitor"/></svg>
+        <span class="btn-label">Screen</span>
+      </a>
       <button type="button" class="btn btn-default btn-sm" id="clearChat" aria-label="Clear chat">
         <svg width="14" height="14"><use href="#i-trash"/></svg>
         <span class="btn-label">Clear chat</span>
@@ -589,7 +639,7 @@ main.wrap{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;wid
         </div>
         <div class="composer-hint">
           <label class="composer-secret" title="It reaches the desktop as typed, and is kept nowhere as typed: the chat and the records show [secret withheld]"><input type="checkbox" id="chatSecret"> This is a secret</label>
-          <span><kbd>Enter</kbd> to send · <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line · drop or paste files to attach</span>
+          <span class="composer-keys"><kbd>Enter</kbd> to send · <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line · drop or paste files to attach</span>
           <span class="offline" id="chatOffline">Reconnecting…</span>
         </div>
       </form>
@@ -759,19 +809,118 @@ main.wrap{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;wid
   }
 
   /* ---------------- entry text ----------------
-     Fenced blocks and inline spans get real markup; everything else stays
-     literal text. Content is only ever written through textContent, so an
-     agent that echoes HTML back at us renders it, never executes it. */
+     The little markdown a worker writes: fenced and inline code, **bold**,
+     *italics*, [links](...), bare https links, - and 1. lists, and # headings
+     (shown as a bold line). Anything else stays literal text. Content is only
+     ever written through textContent, so an agent that echoes HTML back at us
+     renders it, never executes it; a link is made only to http(s) or to a
+     path on this control plane, and opens in a new tab. */
+
+  var INLINE = /`([^`\n]+)`|\*\*([^*\n]+?)\*\*|\*([^\s*](?:[^*\n]*?[^\s*])?)\*|\[([^\]\n]+)\]\(([^)\s]+)\)|(https?:\/\/[^\s<>()]*[^\s<>().,;:!?'"])/g;
+
+  function safeHref(url){
+    return /^https?:\/\//i.test(url) || /^\/(?!\/)/.test(url) ? url : "";
+  }
+
+  function linkElement(text, url){
+    var a = node("a", "", text);
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    return a;
+  }
 
   function appendInline(parent, text){
-    text.split(/(`[^`\n]+`)/).forEach(function(part){
-      if(part.length > 2 && part.charAt(0) === "`" && part.charAt(part.length - 1) === "`"){
-        var code = node("code", "", part.slice(1, -1));
-        parent.appendChild(code);
-      }else if(part){
-        parent.appendChild(document.createTextNode(part));
+    var at = 0;
+    var match;
+    INLINE.lastIndex = 0;
+
+    while((match = INLINE.exec(text))){
+      var start = match.index;
+      var before = start ? text.charAt(start - 1) : "";
+
+      /* *x* is italic only between non-word characters: 2*3*4 and a_b_c stay text. */
+      if(match[3] !== undefined && (/\w/.test(before) || /\w/.test(text.charAt(INLINE.lastIndex)))){
+        INLINE.lastIndex = start + 1;
+        continue;
       }
+
+      if(start > at){ parent.appendChild(document.createTextNode(text.slice(at, start))); }
+
+      if(match[1] !== undefined){
+        parent.appendChild(node("code", "", match[1]));
+      }else if(match[2] !== undefined){
+        parent.appendChild(node("strong", "", match[2]));
+      }else if(match[3] !== undefined){
+        parent.appendChild(node("em", "", match[3]));
+      }else if(match[4] !== undefined){
+        var href = safeHref(match[5]);
+        parent.appendChild(href ? linkElement(match[4], href) : document.createTextNode(match[0]));
+      }else{
+        parent.appendChild(linkElement(match[6], match[6]));
+      }
+
+      at = INLINE.lastIndex;
+    }
+
+    if(at < text.length){ parent.appendChild(document.createTextNode(text.slice(at))); }
+  }
+
+  var BULLET = /^\s{0,3}[-*\u2022]\s+/;
+  var NUMBERED = /^\s{0,3}(\d{1,3})[.)]\s+/;
+  var HEADING = /^\s{0,3}#{1,6}\s+/;
+
+  /* One run of text between fenced blocks, as paragraphs, lists and headings. */
+  function appendBlocks(container, text){
+    var paragraph = [];
+    var list = null;
+
+    function closeParagraph(){
+      if(!paragraph.length){ return; }
+      var p = document.createElement("p");
+      appendInline(p, paragraph.join("\n"));
+      container.appendChild(p);
+      paragraph = [];
+    }
+
+    text.split("\n").forEach(function(line){
+      var numbered = NUMBERED.exec(line);
+      var kind = BULLET.test(line) ? "ul" : (numbered ? "ol" : "");
+
+      if(kind){
+        closeParagraph();
+        if(!list || list.tagName.toLowerCase() !== kind){
+          list = document.createElement(kind);
+          if(numbered && numbered[1] !== "1"){ list.start = Number(numbered[1]); }
+          container.appendChild(list);
+        }
+        var item = document.createElement("li");
+        appendInline(item, line.replace(kind === "ul" ? BULLET : NUMBERED, ""));
+        list.appendChild(item);
+        return;
+      }
+
+      if(!line.trim()){
+        closeParagraph();
+        list = null;
+        return;
+      }
+
+      if(HEADING.test(line)){
+        closeParagraph();
+        list = null;
+        var head = node("p", "md-head");
+        appendInline(head, line.replace(HEADING, ""));
+        container.appendChild(head);
+        return;
+      }
+
+      /* A line right after a list item, not indented as its own item, starts a paragraph again. */
+      list = null;
+      paragraph.push(line);
     });
+
+    closeParagraph();
   }
 
   function renderContent(container, text){
@@ -797,9 +946,7 @@ main.wrap{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;wid
 
       if(!segment.trim()){ return; }
 
-      var paragraph = document.createElement("p");
-      appendInline(paragraph, segment.replace(/^\n+|\n+$/g, ""));
-      container.appendChild(paragraph);
+      appendBlocks(container, segment.replace(/^\n+|\n+$/g, ""));
     });
 
     if(!container.childNodes.length){
@@ -916,6 +1063,7 @@ main.wrap{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;wid
   function stepsBlock(steps, open){
     var details = node("details", "steps");
     if(open){ details.open = true; }
+    if(!steps.length){ details.hidden = true; }
 
     var summary = document.createElement("summary");
     summary.appendChild(icon("#i-chevron", 13)).classList.add("steps-chevron");
@@ -995,6 +1143,21 @@ main.wrap{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;wid
     return wrap;
   }
 
+  /* Whether the worker's final check judged this answer. Only a finished
+     answer carries checked; a question, a failure or a receipt has no mark. */
+  function outcomeElement(entry){
+    if(entry.role !== "agent" || entry.kind !== "entry" || typeof entry.checked !== "boolean"){ return null; }
+
+    var mark = node("span", "outcome " + (entry.checked ? "is-checked" : "is-unchecked"));
+    mark.appendChild(icon(entry.checked ? "#i-check" : "#i-alert", 12));
+    mark.appendChild(document.createTextNode(entry.checked ? "Checked" : "Not checked"));
+    mark.title = entry.checked
+      ? "The worker's final check looked at the result and judged it done."
+      : "Nothing checked this result. Look at it before you rely on it.";
+
+    return mark;
+  }
+
   function entryElement(entry, withVerdict){
     var fromUser = entry.role === "user";
 
@@ -1040,10 +1203,13 @@ main.wrap{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;wid
     body.appendChild(bubble);
 
     var time = node("div", "entry-time", relativeTime(entry.created_at));
+    var outcome = outcomeElement(entry);
 
-    if(withVerdict){
+    if(withVerdict || outcome){
       var foot = node("div", "entry-foot");
-      foot.append(time, verdictElement(entry));
+      foot.appendChild(time);
+      if(outcome){ foot.appendChild(outcome); }
+      if(withVerdict){ foot.appendChild(verdictElement(entry)); }
       body.appendChild(foot);
     }else{
       body.appendChild(time);
@@ -1056,6 +1222,37 @@ main.wrap{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;wid
 
   /* ---------------- the live turn ---------------- */
 
+  /* The live turn reads as one line - what the worker is doing now - with the
+     newest screen it acted on, and every step behind a "N steps" fold. */
+  function nowText(steps){
+    if(!steps.length){ return "Starting…"; }
+    return prettyStep(steps[steps.length - 1].text);
+  }
+
+  function latestShot(steps){
+    for(var i = steps.length - 1; i >= 0; i--){
+      var action = steps[i].action;
+      if(!action){ continue; }
+      if(STEP_IMAGE.test(action.after || "")){ return action.after; }
+      if(STEP_IMAGE.test(action.before || "")){ return action.before; }
+    }
+    return "";
+  }
+
+  function paintWorking(el, steps){
+    var now = el.querySelector(".working-now");
+    now.textContent = nowText(steps);
+    now.title = now.textContent;
+
+    var shot = el.querySelector(".working-shot");
+    var url = latestShot(steps);
+    shot.hidden = !url;
+    if(url && shot.dataset.src !== url){
+      shot.dataset.src = url;
+      shot.querySelector("img").src = url;
+    }
+  }
+
   function workingElement(thread){
     var row = node("div", "entry from-agent");
 
@@ -1063,26 +1260,33 @@ main.wrap{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;wid
     avatar.appendChild(icon("#i-blossom", 15));
 
     var body = node("div", "working");
+    body.setAttribute("aria-live", "polite");
 
     var head = node("div", "working-head");
 
     var spinner = node("span", "spinner");
-
-    var label = node("span", "", "Working…");
+    var now = node("span", "working-now");
 
     var elapsed = node("span", "working-elapsed");
     elapsed.dataset.startedAt = thread.started_at || "";
     elapsed.textContent = elapsedSince(thread.started_at);
 
-    head.append(spinner, label, elapsed);
+    head.append(spinner, now, elapsed);
     body.appendChild(head);
 
-    if(thread.steps.length){
-      body.appendChild(stepsBlock(thread.steps, true));
-    }else{
-      var waiting = node("div", "working-latest", "Thinking about where to start…");
-      body.appendChild(waiting);
-    }
+    var shot = node("a", "working-shot");
+    shot.href = "/desktop/" + encodeURIComponent(desktopId) + "/";
+    shot.target = "_blank";
+    shot.rel = "noopener";
+    shot.title = "Open the live screen";
+    var img = document.createElement("img");
+    img.alt = "The newest screen the worker acted on";
+    shot.appendChild(img);
+    body.appendChild(shot);
+
+    body.appendChild(stepsBlock(thread.steps, false));
+
+    paintWorking(body, thread.steps);
 
     row.append(avatar, body);
 
@@ -1144,7 +1348,7 @@ main.wrap{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;wid
   var working = null;
 
   function entrySig(entry, withVerdict){
-    return JSON.stringify([entry.role, entry.kind, entry.content, entry.steps, entry.files, entry.verdict, entry.task_id, withVerdict]);
+    return JSON.stringify([entry.role, entry.kind, entry.content, entry.steps, entry.files, entry.verdict, entry.task_id, entry.checked, withVerdict]);
   }
 
   function keepOpen(from, to){
@@ -1179,6 +1383,7 @@ main.wrap{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;wid
 
     if(grows){
       if(keys.length > working.keys.length){
+        working.el.querySelector("details.steps").hidden = false;
         var list = working.el.querySelector(".steps-list");
         var label = working.el.querySelector(".steps > summary span");
         var follow = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
@@ -1186,6 +1391,7 @@ main.wrap{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;wid
         thread.steps.slice(working.keys.length).forEach(function(step){ list.appendChild(stepElement(step)); });
         if(label){ label.textContent = keys.length === 1 ? "1 step" : keys.length + " steps"; }
         if(follow){ list.scrollTop = list.scrollHeight; }
+        paintWorking(working.el, thread.steps);
 
         working.keys = keys;
       }
@@ -1238,11 +1444,12 @@ main.wrap{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;wid
     if(approvalEl && approvalEl.dataset.note === approvalNote.id){ return approvalEl; }
     var row = node("div", "approval-actions");
     row.dataset.note = approvalNote.id;
-    [["Approve", "yes"], ["Deny", "no"]].forEach(function(pair){
+    [["Approve", "yes", "#i-check"], ["Deny", "no", "#i-x"]].forEach(function(pair){
       var button = document.createElement("button");
       button.type = "button";
       button.className = "btn btn-default btn-sm";
-      button.textContent = pair[0];
+      button.appendChild(icon(pair[2], 13));
+      button.appendChild(document.createTextNode(pair[0]));
       button.addEventListener("click", function(){
         var note = approvalNote.id;
         approvalNote = {id: "", entry: approvalNote.entry};
@@ -1254,9 +1461,19 @@ main.wrap{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;wid
     return row;
   }
 
+  /* While the worker waits on a question or an approval, the composer says that what is typed is the answer. */
+  var askPlaceholder = input.placeholder;
+
+  function paintComposer(thread){
+    var last = lastAgentEntry(thread);
+    var waiting = last && !thread.running && (last.kind === "query" || last.kind === "approval");
+    input.placeholder = waiting ? "Answer " + desktopName + "…" : askPlaceholder;
+  }
+
   function render(thread){
     var stick = atBottom();
     var top = log.scrollTop;
+    paintComposer(thread);
 
     if(!thread.entries.length && !thread.running && !pending.length){
       entryEls.clear();

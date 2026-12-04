@@ -37,7 +37,7 @@
   width:100%;
   aspect-ratio:16/9;
   overflow:hidden;
-  background:#111;
+  background:var(--surface-2);
   border-bottom:1px solid var(--line);
   border-radius:var(--r-xl) var(--r-xl) 0 0;
 }
@@ -96,7 +96,7 @@
   width:75%;
   max-width:180px;
   height:4px;
-  background:rgba(255,255,255,0.08);
+  background:var(--line);
   border-radius:2px;
   margin:8px auto 0;
   overflow:hidden;
@@ -129,12 +129,13 @@
   border-radius:12px;
   font-size:11px;
   font-weight:600;
-  background:rgba(18, 20, 24, 0.82);
+  /* Over the desktop's picture: a frosted pill of the page's own surface, so it reads in light and dark. */
+  background:color-mix(in srgb,var(--surface) 88%,transparent);
   backdrop-filter:blur(6px);
   -webkit-backdrop-filter:blur(6px);
-  color:#38bdf8;
-  border:1px solid rgba(56, 189, 248, 0.25);
-  box-shadow:0 2px 6px rgba(0,0,0,0.35);
+  color:var(--asleep);
+  border:1px solid color-mix(in srgb,var(--asleep) 25%,transparent);
+  box-shadow:var(--shadow-1);
 }
 
 /* ---------- card header ---------- */
@@ -215,7 +216,7 @@
   background:color-mix(in srgb,var(--surface) 94%,transparent);
   border:1px solid var(--line-2);
   border-radius:50%;
-  box-shadow:0 2px 8px rgba(0,0,0,.12);
+  box-shadow:var(--shadow-1);
   backdrop-filter:blur(8px);
 
   font-size:14px;
@@ -264,7 +265,7 @@
   background:var(--surface);
   border:1px solid var(--line-2);
   border-radius:var(--r-lg);
-  box-shadow:0 14px 34px rgba(0,0,0,.18);
+  box-shadow:var(--shadow-3);
   animation:info-pop-in .14s ease-out;
 }
 
@@ -383,8 +384,8 @@
 .dcard-resource-alert{
   margin: 10px 14px 4px;
   padding: 10px 12px;
-  background: rgba(217, 119, 6, 0.12);
-  border: 1px solid rgba(217, 119, 6, 0.4);
+  background: var(--busy-soft);
+  border: 1px solid color-mix(in srgb, var(--busy) 40%, transparent);
   border-radius: var(--r-md);
   color: var(--text);
   animation: dcardAlertFadeIn .2s ease-out;
@@ -402,7 +403,7 @@
 .dra-title{
   font-size:11.5px;
   font-weight:700;
-  color:#f59e0b;
+  color:var(--busy);
   display:flex;
   align-items:center;
   gap:5px;
@@ -430,16 +431,16 @@
   gap:6px;
 }
 .dra-btn-yes{
-  background:#d97706 !important;
-  border-color:#d97706 !important;
-  color:#fff !important;
+  background:var(--busy) !important;
+  border-color:var(--busy) !important;
+  color:var(--surface) !important;
   font-weight:650 !important;
   font-size:11px !important;
   padding:3px 10px !important;
 }
 .dra-btn-yes:hover{
-  background:#b45309 !important;
-  border-color:#b45309 !important;
+  background:color-mix(in srgb,var(--busy) 85%,var(--text)) !important;
+  border-color:color-mix(in srgb,var(--busy) 85%,var(--text)) !important;
 }
 .dra-btn-no{
   font-size:11px !important;
@@ -576,7 +577,7 @@
   color:var(--text-3);
 }
 
-.mem-unlink:hover{color:var(--danger, #e5484d);background:var(--surface-3)}
+.mem-unlink:hover{color:var(--danger);background:var(--surface-3)}
 
 /* ---------- card actions ---------- */
 
@@ -682,7 +683,7 @@
 @media (max-width:520px){.brain-setup .row{grid-template-columns:1fr}}
 .brain-setup label{font-size:12px;color:var(--text-2);display:grid;gap:4px}
 .brain-setup .actions{display:flex;gap:8px;align-items:center;justify-content:flex-end}
-.brain-setup .brain-error{color:var(--danger, #b3261e);font-size:12px;flex:1;min-width:0}
+.brain-setup .brain-error{color:var(--danger);font-size:12px;flex:1;min-width:0}
 
 /* ---------- copy host apps section ---------- */
 
@@ -711,7 +712,7 @@
   height:22px;
   appearance:none;
   -webkit-appearance:none;
-  background:var(--line-2, rgba(255,255,255,0.15));
+  background:var(--line-2);
   outline:none;
   border-radius:12px;
   cursor:pointer;
@@ -720,8 +721,8 @@
   margin:0;
 }
 .host-apps-toggle:checked{
-  background:var(--accent, #38bdf8);
-  border-color:var(--accent, #38bdf8);
+  background:var(--accent);
+  border-color:var(--accent);
 }
 .host-apps-toggle::after{
   content:'';
@@ -731,12 +732,14 @@
   width:16px;
   height:16px;
   border-radius:50%;
-  background:#fff;
+  /* Off: a quiet knob on the grey track; on: the accent's own ink. Both read in light and dark. */
+  background:var(--text-2);
   transition:transform .2s ease;
-  box-shadow:0 1px 3px rgba(0,0,0,0.3);
+  box-shadow:var(--shadow-1);
 }
 .host-apps-toggle:checked::after{
   transform:translateX(18px);
+  background:var(--accent-ink);
 }
 .host-apps-panel{
   margin-top:12px;
@@ -786,7 +789,7 @@
   background:color-mix(in srgb,var(--surface) 80%,var(--surface-2));
 }
 .host-app-row.is-detected{
-  border-color:color-mix(in srgb,var(--line-2) 65%,#10b981 35%);
+  border-color:color-mix(in srgb,var(--line-2) 65%,var(--live) 35%);
 }
 .host-app-row.is-unavailable{
   cursor:default;
@@ -800,7 +803,7 @@
 .host-app-row input[type="checkbox"]{
   margin-top:2px;
   cursor:pointer;
-  accent-color:var(--accent, #38bdf8);
+  accent-color:var(--accent);
 }
 .host-app-info{
   flex:1;
@@ -823,14 +826,14 @@
   letter-spacing:.03em;
 }
 .host-app-badge.detected{
-  background:rgba(16, 185, 129, 0.15);
-  color:#10b981;
-  border:1px solid rgba(16, 185, 129, 0.3);
+  background:var(--live-soft);
+  color:var(--live);
+  border:1px solid color-mix(in srgb,var(--live) 30%,transparent);
 }
 .host-app-badge.missing{
-  background:rgba(148, 163, 184, 0.1);
+  background:var(--idle-soft);
   color:var(--text-3);
-  border:1px solid rgba(148, 163, 184, 0.2);
+  border:1px solid color-mix(in srgb,var(--idle) 25%,transparent);
 }
 .host-app-cat{
   font-size:10px;
@@ -1516,18 +1519,6 @@
 
 
 
-<dialog id="confirmDialog">
-  <div class="dialog-head">
-    <div>
-      <h2 id="confirmTitle">Are you sure?</h2>
-      <p id="confirmBody"></p>
-    </div>
-  </div>
-  <div class="dialog-foot">
-    <button type="button" class="btn btn-quiet" id="confirmCancel">Cancel</button>
-    <button type="button" class="btn btn-primary" id="confirmOk">Confirm</button>
-  </div>
-</dialog>
 
 
 {{template "chrome-js"}}
@@ -1661,34 +1652,10 @@
 
   /* ---------------- confirm dialog ---------------- */
 
-  var confirmDialog = document.getElementById("confirmDialog");
-  var confirmResolve = null;
-
+  /* askConfirm asks in the app's own dialog (theme.html's Decurix.ask): true only on the action button. */
   function askConfirm(title, body, label, danger){
-    document.getElementById("confirmTitle").textContent = title;
-    document.getElementById("confirmBody").textContent = body;
-
-    var ok = document.getElementById("confirmOk");
-    ok.textContent = label;
-    ok.className = "btn " + (danger ? "btn-danger" : "btn-primary");
-
-    confirmDialog.showModal();
-
-    return new Promise(function(resolve){ confirmResolve = resolve; });
+    return Decurix.ask({title: title, body: body, action: label, danger: danger});
   }
-
-  function settleConfirm(value){
-    if(confirmDialog.open){ confirmDialog.close(); }
-
-    if(confirmResolve){
-      confirmResolve(value);
-      confirmResolve = null;
-    }
-  }
-
-  document.getElementById("confirmOk").addEventListener("click", function(){ settleConfirm(true); });
-  document.getElementById("confirmCancel").addEventListener("click", function(){ settleConfirm(false); });
-  confirmDialog.addEventListener("close", function(){ settleConfirm(false); });
 
   /* ---------------- create ---------------- */
 
@@ -3569,10 +3536,10 @@
             var txt = card.querySelector("[data-prov-text]");
             if(txt){
               txt.textContent = "Failed: " + (data.error || data.message || "Unknown error");
-              txt.style.color = "#ef4444";
+              txt.style.color = "var(--danger)";
             }
             var bar = card.querySelector("[data-prov-bar]");
-            if(bar){ bar.style.background = "#ef4444"; }
+            if(bar){ bar.style.background = "var(--danger)"; }
             return;
           }
           var txt = card.querySelector("[data-prov-text]");
@@ -3598,7 +3565,7 @@
 
     var tag = (event.target.tagName || "").toLowerCase();
     if(tag === "input" || tag === "textarea" || tag === "select"){ return; }
-    if(createDialog.open || confirmDialog.open){ return; }
+    if(createDialog.open || document.querySelector("dialog.ask[open]")){ return; }
 
     event.preventDefault();
     openCreate();
@@ -3631,12 +3598,17 @@
   picker.addEventListener("change", function(){
     var file = picker.files && picker.files[0];
     if (!file) return;
-    send(file).then(function(res){
+    send(file).then(async function(res){
       // A backup of several desktops: ask which one's know-how to take.
       var many = !res.ok && /several desktops \(([^)]*)\)/.exec(res.text);
       if (many) {
-        var from = window.prompt("This backup holds several desktops: " + many[1] + ".\nWhose skills and memory should " + target + " take?");
-        return from ? send(file, from.trim()) : null;
+        var from = await Decurix.ask({
+          title: "Restore from which desktop?",
+          body: "This backup holds several desktops: " + many[1] + ".\nWhose skills and memory should " + target + " take?",
+          input: "Desktop",
+          action: "Restore"
+        });
+        return from ? send(file, from) : null;
       }
       return res;
     }).then(function(res){

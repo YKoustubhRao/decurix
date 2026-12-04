@@ -483,8 +483,9 @@ details.adv[open] summary{margin-bottom:10px}
         if(!pw.hidden){ pwInput.focus(); }
       }));
     }
-    actions.appendChild(T.iconButton("trash", "Disconnect " + a.email, function(){
-      if(!confirm("Disconnect " + a.email + "? Its saved password and its email triggers are deleted.")){ return; }
+    actions.appendChild(T.iconButton("trash", "Disconnect " + a.email, async function(){
+      if(!(await Decurix.ask({title: "Disconnect " + a.email + "?", body: "Its saved password and its email triggers are deleted.",
+        action: "Disconnect", danger: true}))){ return; }
       act("/api/mail/accounts/delete", {id: a.id}, "Disconnected");
     }));
     row.appendChild(actions);
@@ -643,10 +644,13 @@ details.adv[open] summary{margin-bottom:10px}
         btn.addEventListener("click", async function(){
           var from = pick.options[pick.selectedIndex];
           if(!pick.value || !from){ pick.focus(); return toast("Choose the mailbox to send it from.", "error"); }
-          if(!window.confirm("Send \"" + (d.subject || "(no subject)") + "\" to " + (d.to || []).join(", ") + " from " + from.textContent + "?")){ return; }
+          // The mailbox asked about is the one it is sent from, whatever the picker shows after.
+          var accountID = pick.value;
+          if(!(await Decurix.ask({title: "Send “" + (d.subject || "(no subject)") + "”?",
+            body: "To " + (d.to || []).join(", ") + ", from " + from.textContent + ".", action: "Send"}))){ return; }
           Decurix.busy(true);
           try{
-            var r = await post("/api/outbox/send", {id: d.id, account_id: pick.value});
+            var r = await post("/api/outbox/send", {id: d.id, account_id: accountID});
             toast(r.status === "sent" ? "Sent" : ("Not sent: " + (r.note || "the mail server refused it")), r.status === "sent" ? "success" : "error");
           }catch(e){ toast(e.message, "error"); }
           finally{ Decurix.busy(false); loadOutbox(); }
